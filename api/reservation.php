@@ -1,18 +1,9 @@
 <?php
-/**
- * La Criée – API de réservation (PHP 8+, sans base de données)
- *
- * GET  /api/reservation.php  -> renvoie jeton CSRF (session), créneaux et règles métier
- * POST /api/reservation.php  -> valide les données JSON puis les écrit dans data/reservations.json
- *
- * Sécurité : session + jeton CSRF, champ piège anti-robot, limitation de fréquence,
- * validation stricte côté serveur, prix recalculés depuis menu.json, écriture verrouillée.
- */
 declare(strict_types=1);
 
 date_default_timezone_set('Europe/Paris');
 
-// ---------- Configuration ----------
+// Configuration 
 const FICHIER_RESA = __DIR__ . '/../data/reservations.json';
 const FICHIER_MENU = __DIR__ . '/../data/menu.json';
 const CRENEAUX = ['12:00', '12:30', '13:00', '13:30', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30'];
@@ -22,7 +13,7 @@ const MAX_COUVERTS_PAR_CRENEAU = 30;   // capacité de la salle
 const JOURS_MAX_A_L_AVANCE = 120;
 const DELAI_ENTRE_ENVOIS = 5;          // secondes
 
-// ---------- Session et en-têtes ----------
+// Session et en-têtes 
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
 session_start();
 
@@ -30,7 +21,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('X-Content-Type-Options: nosniff');
 header('Cache-Control: no-store');
 
-/** Envoie une réponse JSON et termine le script. */
+/* Envoie une réponse JSON et termine le script. */
 function repondre(int $code, array $corps): never
 {
     http_response_code($code);
@@ -38,14 +29,14 @@ function repondre(int $code, array $corps): never
     exit;
 }
 
-/** Génère (ou renouvelle) le jeton CSRF stocké en session. */
+/* Génère (ou renouvelle) le jeton CSRF stocké en session. */
 function nouveauJeton(): string
 {
     $_SESSION['csrf'] = bin2hex(random_bytes(32));
     return $_SESSION['csrf'];
 }
 
-/** Nettoie une chaîne : trim + suppression des caractères de contrôle. */
+/* Nettoie une chaîne : trim + suppression des caractères de contrôle. */
 function nettoyer(mixed $v, bool $multiligne = false): string
 {
     $v = is_string($v) ? trim($v) : '';
@@ -53,7 +44,7 @@ function nettoyer(mixed $v, bool $multiligne = false): string
     return (string) preg_replace($motif, '', $v);
 }
 
-// ---------- GET : configuration pour le formulaire ----------
+//  GET : configuration pour le formulaire 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     repondre(200, [
         'token'        => $_SESSION['csrf'] ?? nouveauJeton(),
@@ -67,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     repondre(405, ['ok' => false, 'message' => 'Méthode non autorisée.']);
 }
 
-// ---------- POST : lecture du corps JSON ----------
+// POST : lecture du corps JSON 
 $brut = file_get_contents('php://input');
 $d = json_decode($brut ?: '', true);
 if (!is_array($d) || strlen($brut) > 20000) {
@@ -91,7 +82,7 @@ if ($maintenant - (int) ($_SESSION['dernier_envoi'] ?? 0) < DELAI_ENTRE_ENVOIS) 
     repondre(429, ['ok' => false, 'message' => 'Trop de tentatives. Patientez quelques secondes.', 'token' => $jetonSession]);
 }
 
-// ---------- Validation ----------
+// Validation 
 $erreurs = [];
 
 $nom = nettoyer($d['nom'] ?? '');
@@ -170,7 +161,7 @@ if ($erreurs) {
     repondre(422, ['ok' => false, 'message' => 'Certains champs sont à corriger.', 'erreurs' => $erreurs, 'token' => $jetonSession]);
 }
 
-// ---------- Écriture dans le fichier JSON (verrou exclusif) ----------
+// Écriture dans le fichier JSON (verrou exclusif)
 $fp = fopen(FICHIER_RESA, 'c+');
 if ($fp === false || !flock($fp, LOCK_EX)) {
     repondre(500, ['ok' => false, 'message' => 'Stockage indisponible. Vérifiez les droits du dossier data/.']);
