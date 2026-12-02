@@ -1,0 +1,102 @@
+name: Build La Criée
+
+# Déclenchement : à chaque push sur les branches de travail, à chaque
+# demande de fusion vers master, ou manuellement depuis l'onglet Actions.
+on:
+  push:
+    branches:
+      - master
+      - html
+      - css
+      - js
+      - php
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+# Une seule construction à la fois par branche.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PHP_VERSION: "8.3"
+  NODE_VERSION: "20"
+
+jobs:
+  build:
+    name: Vérifier et empaqueter
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          coverage: none
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Vérifier les fichiers attendus
+        run: |
+          for fichier in index.html assets/css/style.css assets/js/app.js api/reservation.php data/menu.json; do
+            if [ -f "$fichier" ]; then
+              echo "OK  $fichier"
+            else
+              echo "::warning::Fichier manquant : $fichier"
+            fi
+          done
+
+      - name: Vérifier la syntaxe PHP
+        run: |
+          find . -type f -name '*.php' \
+            -not -path './vendor/*' \
+            -exec php -l {} \;
+
+      - name: Vérifier la syntaxe JavaScript
+        run: |
+          find . -type f -name '*.js' \
+            -not -path './node_modules/*' \
+            -not -path './vendor/*' \
+            -exec node --check {} \;
+
+      - name: Vérifier les fichiers JSON
+        run: |
+          find . -type f -name '*.json' \
+            -not -path './node_modules/*' \
+            -not -path './vendor/*' \
+            -exec jq empty {} \;
+
+      - name: Construire l'archive
+        run: |
+          mkdir -p dist
+          zip -r dist/la-criee.zip . \
+            -x '.git/*' \
+            -x '.github/*' \
+            -x 'dist/*' \
+            -x 'node_modules/*' \
+            -x 'vendor/*' \
+            -x 'data/reservations.json' \
+            -x '*.md' \
+            -x '.gitignore' \
+            -x '*.log'
+          ls -lh dist
+
+      - name: Publier l'archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: la-criee-build
+          path: dist/la-criee.zip
+          if-no-files-found: error
+          retention-days: 30
