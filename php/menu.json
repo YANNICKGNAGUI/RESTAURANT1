@@ -1,0 +1,22 @@
+{
+  "categories": [
+    { "id": "entrees",  "label": "Entrées" },
+    { "id": "plats",    "label": "Plats" },
+    { "id": "desserts", "label": "Desserts" },
+    { "id": "boissons", "label": "Boissons" }
+  ],
+  "items": [
+    { "id": "e1", "cat": "entrees", "name": "Soupe de poisson de roche", "desc": "Rouille, croûtons à l’ail, gruyère râpé.", "price": 9.5, "jour": false, "veggie": false },
+    { "id": "e2", "cat": "entrees", "name": "Huîtres creuses n°3 (6)", "desc": "Citron, vinaigre à l’échalote, pain de seigle.", "price": 13.0, "jour": true, "veggie": false },
+    { "id": "e3", "cat": "entrees", "name": "Salade de fenouil et agrumes", "desc": "Orange sanguine, olives noires, huile d’olive nouvelle.", "price": 8.5, "jour": false, "veggie": true },
+    { "id": "p1", "cat": "plats", "name": "Lotte rôtie, beurre blanc", "desc": "Pommes grenailles, épinards frais.", "price": 24.0, "jour": true, "veggie": false },
+    { "id": "p2", "cat": "plats", "name": "Moules de bouchot marinières", "desc": "Vin blanc, persil plat, frites maison.", "price": 16.5, "jour": false, "veggie": false },
+    { "id": "p3", "cat": "plats", "name": "Risotto aux petits légumes", "desc": "Parmesan 24 mois, huile de basilic.", "price": 17.0, "jour": false, "veggie": true },
+    { "id": "p4", "cat": "plats", "name": "Bar de ligne grillé", "desc": "Fenouil braisé, sauce vierge.", "price": 26.0, "jour": true, "veggie": false },
+    { "id": "d1", "cat": "desserts", "name": "Far breton aux pruneaux", "desc": "Tiède, avec une boule de crème glacée vanille.", "price": 7.5, "jour": false, "veggie": true },
+    { "id": "d2", "cat": "desserts", "name": "Tarte au citron meringuée", "desc": "Pâte sablée, meringue légèrement brûlée.", "price": 8.0, "jour": false, "veggie": true },
+    { "id": "b1", "cat": "boissons", "name": "Muscadet sur lie (verre)", "desc": "Domaine de la Haute Galerne.", "price": 5.5, "jour": false, "veggie": true },
+    { "id": "b2", "cat": "boissons", "name": "Cidre brut artisanal (bolée)", "desc": "Pressé à quelques kilomètres d’ici.", "price": 4.5, "jour": false, "veggie": true },
+    { "id": "b3", "cat": "boissons", "name": "Eau pétillante (75 cl)", "desc": "", "price": 4.0, "jour": false, "veggie": true }
+  ]
+}
