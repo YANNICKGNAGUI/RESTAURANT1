@@ -1,0 +1,170 @@
+# =============================================================================
+# La Criée – Intégration continue (tests) + livraison continue (image Docker)
+# Fichier à placer dans : .github/workflows/ci-cd.yml
+#
+# Déclenchement :
+#   - pull request vers main      -> tests + build Docker de contrôle (rien n'est publié)
+#   - push sur main               -> tests + publication de l'image ghcr.io/<compte>/<dépôt>:main et :latest
+#   - tag vX.Y.Z (ex. v1.0.0)     -> tests + publication de :1.0.0 et :1.0
+#   - lancement manuel            -> onglet Actions > Run workflow
+# =============================================================================
+name: CI/CD La Criée
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Droits minimaux par défaut ; le job Docker demande en plus l'écriture des packages
+permissions:
+  contents: read
+
+# Annule les exécutions obsolètes d'une même branche
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1) HTML, CSS, JavaScript : trois contrôles en parallèle (matrice)
+  # ---------------------------------------------------------------------------
+  frontend:
+    name: Qualité ${{ matrix.check }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [html, css, js]     # appelle npm run lint:html / lint:css / lint:js
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Installer les outils de contrôle
+        run: npm install --no-audit --no-fund
+
+      - name: Lancer le contrôle ${{ matrix.check }}
+        run: npm run lint:${{ matrix.check }}
+
+  # ---------------------------------------------------------------------------
+  # 2) PHP : syntaxe, données JSON, puis tests d'intégration réels de l'API
+  # ---------------------------------------------------------------------------
+  php:
+    name: PHP ${{ matrix.php }} et API
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4']
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Installer PHP ${{ matrix.php }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring
+          coverage: none
+
+      - name: Vérifier la syntaxe de tous les fichiers PHP
+        run: find . -name '*.php' -not -path './node_modules/*' -print0 | xargs -0 -n1 php -l
+
+      - name: Vérifier la cohérence de data/menu.json
+        run: bash tests/check-menu.sh
+
+      - name: Démarrer le serveur PHP intégré
+        run: |
+          php -S localhost:8000 > /tmp/php-server.log 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8000/ > /dev/null && exit 0
+            sleep 0.5
+          done
+          echo "Le serveur PHP n'a pas démarré" && cat /tmp/php-server.log && exit 1
+
+      - name: Tester l'API de réservation et les fichiers statiques
+        run: bash tests/api-test.sh
+
+      - name: Journal du serveur (en cas d'échec)
+        if: failure()
+        run: cat /tmp/php-server.log
+
+  # ---------------------------------------------------------------------------
+  # 3) Docker : build, test du conteneur, puis publication sur GitHub (GHCR)
+  # ---------------------------------------------------------------------------
+  docker:
+    name: Image Docker
+    needs: [frontend, php]          # ne démarre que si tous les tests sont verts
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write               # nécessaire pour publier sur ghcr.io
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      - name: Préparer Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Build local, sans publication : permet de tester l'image réelle
+      - name: Construire l'image (test)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: la-criee:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Tester le conteneur (même suite que le PHP local)
+        run: |
+          docker run -d --name criee -p 8080:80 la-criee:ci
+          for i in $(seq 1 30); do
+            curl -fsS http://localhost:8080/ > /dev/null && break
+            sleep 1
+          done
+          BASE_URL=http://localhost:8080 EXPECT_DATA_PROTECTED=1 bash tests/api-test.sh
+
+      - name: Journaux du conteneur (en cas d'échec)
+        if: failure()
+        run: docker logs criee
+
+      # Les trois étapes suivantes ne tournent pas sur les pull requests
+      - name: Se connecter à ghcr.io
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Calculer les étiquettes (tags) de l'image
+        if: github.event_name != 'pull_request'
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}     # mis en minuscules automatiquement
+          tags: |
+            type=ref,event=branch
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Publier l'image sur GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
