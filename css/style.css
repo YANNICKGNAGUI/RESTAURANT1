@@ -1,0 +1,230 @@
+/* ==========================================================================
+   La Criée – feuille de style (CSS pur, sans framework)
+   Organisation : 1. Variables  2. Base  3. Composants  4. Sections  5. Responsive
+   ========================================================================== */
+
+/* ---------- 1. Variables (design tokens) ---------- */
+:root {
+  --ink: #12344d;        /* bleu émail des cantines de port */
+  --ink-soft: #1d4a6b;
+  --paper: #f2f5f3;      /* blanc huître, légèrement froid */
+  --white: #ffffff;
+  --lemon: #f2c94c;      /* citron : accent d'action principal */
+  --coral: #d9442e;      /* corail : accent rare (panier) */
+  --muted: #5b6f7d;
+  --line: #c4d0cc;
+  --ok: #1d7a4d;
+  --danger: #b3261e;
+
+  --font-display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  --font-body: "Source Serif 4", Georgia, "Times New Roman", serif;
+
+  --radius: 6px;
+  --gap: clamp(1rem, 3vw, 2rem);
+  --maxw: 1180px;
+}
+
+/* ---------- 2. Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; scroll-padding-top: 4.5rem; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.1; margin: 0 0 .6em; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.2rem, 6vw, 4rem); font-weight: 800; }
+h2 { font-size: clamp(1.5rem, 3.2vw, 2.1rem); font-weight: 700; }
+h3 { font-size: 1.15rem; font-weight: 700; }
+p  { margin: 0 0 1em; max-width: 62ch; }
+
+.muted { color: var(--muted); }
+
+/* Focus clavier toujours visible */
+:focus-visible { outline: 3px solid var(--lemon); outline-offset: 2px; }
+.skip-link { position: absolute; left: -999px; top: 0; background: var(--lemon); color: var(--ink); padding: .5rem 1rem; z-index: 100; }
+.skip-link:focus { left: 0; }
+
+/* ---------- 3. Composants ---------- */
+
+/* Boutons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  font: 700 1rem var(--font-display);
+  padding: .75rem 1.25rem; border-radius: var(--radius);
+  border: 2px solid transparent; cursor: pointer; text-decoration: none;
+  transition: transform .12s ease, background-color .12s ease;
+}
+.btn:active { transform: translateY(1px); }
+.btn--lemon { background: var(--lemon); color: var(--ink); }
+.btn--lemon:hover { background: #f7d56e; }
+.btn--coral { background: var(--coral); color: var(--white); }
+.btn--coral:hover { background: #c23a26; }
+.btn--ink   { background: var(--ink); color: var(--white); width: 100%; }
+.btn--ink:hover { background: var(--ink-soft); }
+.btn--ink[disabled] { opacity: .6; cursor: wait; }
+.btn--ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn--ghost:hover { border-color: var(--ink); }
+
+/* En-tête */
+.site-header {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: .75rem var(--gap);
+  background: var(--ink); color: var(--white);
+}
+.brand { font: 800 1.4rem var(--font-display); color: var(--white); text-decoration: none; }
+.site-header nav { display: flex; gap: 1.25rem; }
+.site-header nav a { color: var(--white); font-family: var(--font-display); font-weight: 500; text-decoration: none; }
+.site-header nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* ---------- 4. Sections ---------- */
+
+/* Hero + ardoise */
+.hero {
+  display: grid; gap: var(--gap);
+  grid-template-columns: 1.3fr 1fr; align-items: center;
+  padding: clamp(2rem, 6vw, 4.5rem) var(--gap);
+  background: var(--ink); color: var(--white);
+}
+.hero__text, .slate { max-width: var(--maxw); }
+.hero__text p { color: #d6e2ea; font-size: 1.15rem; }
+
+.slate {
+  background: #0c2538;
+  border: 6px solid #7a5c3a;          /* cadre bois de l'ardoise */
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+  transform: rotate(1.2deg);
+}
+.slate h2 { font-size: 1.3rem; color: var(--lemon); }
+.slate__list { list-style: none; margin: 0; padding: 0; }
+.slate__list li { display: flex; align-items: baseline; gap: .6rem; padding: .45rem 0; border-bottom: 1px dashed #3c566a; }
+.slate__list li:last-child { border-bottom: 0; }
+.slate__name { flex: 1; }
+.slate__list .btn { padding: .25rem .7rem; font-size: .9rem; }
+
+/* Mise en page menu + panier */
+.layout {
+  display: grid; gap: var(--gap);
+  grid-template-columns: minmax(0, 1fr) 340px;
+  max-width: var(--maxw); margin: 0 auto;
+  padding: clamp(2rem, 5vw, 3.5rem) var(--gap);
+  align-items: start;
+}
+
+/* Filtres */
+.filters { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1.75rem; }
+.chip {
+  font: 500 .95rem var(--font-display);
+  padding: .4rem 1rem; border-radius: 999px;
+  border: 2px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer;
+}
+.chip:hover { background: #e2ebe7; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+
+/* Lignes de menu : nom ........ prix (pas de cartes, comme une vraie carte imprimée) */
+.menu-group { margin-bottom: 2.25rem; }
+.menu-group h3 { padding-bottom: .4rem; border-bottom: 3px solid var(--ink); }
+.menu-items { list-style: none; margin: 0; padding: 0; }
+.dish {
+  display: grid; grid-template-columns: 1fr auto; gap: .15rem 1rem;
+  padding: .9rem 0; border-bottom: 1px solid var(--line);
+}
+.dish__head { display: flex; align-items: baseline; gap: .5rem; }
+.dish__name { font: 700 1.1rem var(--font-display); }
+.dish__leader { flex: 1; border-bottom: 2px dotted var(--line); transform: translateY(-.25em); min-width: 1rem; }
+.dish__price { font: 700 1.1rem var(--font-display); white-space: nowrap; }
+.dish__desc { grid-column: 1; margin: 0; color: var(--muted); font-style: italic; }
+.dish__add { grid-column: 2; grid-row: 2; align-self: end; padding: .35rem .9rem; font-size: .92rem; }
+.tag { font: 500 .75rem var(--font-display); padding: .05rem .5rem; border-radius: 999px; background: #dff0e6; color: var(--ok); }
+
+/* Panier */
+.cart {
+  position: sticky; top: 4.5rem;
+  background: var(--white); border: 2px solid var(--ink); border-radius: var(--radius);
+}
+.cart__toggle { display: none; }
+.cart__body { padding: 1.25rem; }
+.cart__items { list-style: none; margin: 0 0 1rem; padding: 0; }
+.cart__item { display: grid; grid-template-columns: 1fr auto; gap: .2rem .75rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
+.cart__name { font-family: var(--font-display); font-weight: 500; }
+.cart__line { font-family: var(--font-display); font-weight: 700; text-align: right; }
+.qty { display: inline-flex; align-items: center; gap: .4rem; }
+.qty button {
+  width: 1.9rem; height: 1.9rem; border-radius: 50%;
+  border: 2px solid var(--ink); background: transparent; color: var(--ink);
+  font: 700 1rem var(--font-display); cursor: pointer; line-height: 1;
+}
+.qty button:hover { background: var(--ink); color: var(--white); }
+.cart__total { display: flex; justify-content: space-between; font: 700 1.3rem var(--font-display); margin-bottom: 1rem; }
+.cart__actions { display: grid; gap: .5rem; }
+
+/* Réservation */
+.booking {
+  display: grid; gap: var(--gap); grid-template-columns: 1fr 1.2fr;
+  max-width: var(--maxw); margin: 0 auto;
+  padding: clamp(2rem, 5vw, 3.5rem) var(--gap) clamp(3rem, 8vw, 5rem);
+  border-top: 3px solid var(--ink);
+}
+
+.form { display: grid; gap: 1rem; }
+.field label, .check { font: 500 .95rem var(--font-display); }
+.field label { display: block; margin-bottom: .25rem; }
+.field--row { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; }
+input, select, textarea {
+  width: 100%; padding: .65rem .8rem;
+  font: inherit; color: var(--ink);
+  background: var(--white); border: 2px solid var(--line); border-radius: var(--radius);
+}
+input:focus, select:focus, textarea:focus { border-color: var(--ink); }
+input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--danger); }
+.check { display: flex; gap: .6rem; align-items: flex-start; }
+.check input { width: auto; margin-top: .3rem; }
+.error { margin: .25rem 0 0; font-size: .9rem; color: var(--danger); min-height: 0; }
+.status { margin: 0; padding: 0; font-family: var(--font-display); font-weight: 500; }
+.status.is-ok    { padding: .8rem 1rem; background: #dff0e6; color: var(--ok);     border-radius: var(--radius); }
+.status.is-error { padding: .8rem 1rem; background: #fbe3e1; color: var(--danger); border-radius: var(--radius); }
+.hp { position: absolute; left: -9999px; }   /* champ piège anti-robot */
+
+/* Pied de page */
+.site-footer { background: var(--ink); color: #d6e2ea; padding: 1.5rem var(--gap); font-size: .95rem; }
+.site-footer p { margin: 0; }
+
+/* ---------- 5. Responsive ---------- */
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; }
+  .slate { transform: none; }
+  .layout, .booking { grid-template-columns: 1fr; }
+
+  /* Panier : barre fixe en bas, qui s'ouvre au toucher */
+  .layout { padding-bottom: 6rem; }
+  .cart {
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 30;
+    border-radius: var(--radius) var(--radius) 0 0; border-width: 2px 0 0;
+  }
+  .cart__toggle {
+    display: flex; justify-content: space-between; width: 100%;
+    padding: .9rem var(--gap); border: 0; background: var(--ink); color: var(--white);
+    font: 700 1rem var(--font-display); cursor: pointer;
+  }
+  .cart__body { display: none; max-height: 65vh; overflow-y: auto; }
+  .cart.is-open .cart__body { display: block; }
+}
+
+@media (max-width: 520px) {
+  .field--row { grid-template-columns: 1fr; }
+  .site-header nav { gap: .9rem; }
+}
+
+/* Respect des préférences de mouvement réduit */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .btn { transition: none; }
+}
